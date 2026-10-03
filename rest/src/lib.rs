@@ -2,7 +2,6 @@ extern crate actix_service;
 extern crate actix_web;
 extern crate cookie;
 extern crate dao;
-#[macro_use]
 extern crate failure;
 #[macro_use]
 extern crate lazy_static;
