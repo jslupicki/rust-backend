@@ -179,8 +179,8 @@ mod tests {
         let mut salary = SalaryDTO {
             id: None,
             employee_id: Some(1),
-            from_date: NaiveDate::from_ymd(2015, 3, 14),
-            to_date: NaiveDate::from_ymd(2020, 5, 23),
+            from_date: NaiveDate::from_ymd_opt(2015, 3, 14).unwrap(),
+            to_date: NaiveDate::from_ymd_opt(2020, 5, 23).unwrap(),
             amount: 0,
             search_string: "some search".to_string(),
         };

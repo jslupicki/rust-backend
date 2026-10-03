@@ -1,0 +1,18 @@
+{% if !fragment %}<main class="container">{% endif %}
+<section id="employee-list">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3">Employees</h1>
+        <a class="btn btn-primary" href="/ui/employees/new">New employee</a>
+    </div>
+    {% if employees.is_empty() %}<div class="alert alert-info">No employees found.</div>{% else %}
+    <div class="table-responsive"><table class="table table-striped align-middle">
+        <thead><tr><th>Name</th><th>Search value</th><th></th></tr></thead>
+        <tbody>{% for employee in employees %}<tr>
+            <td>{{ employee.first_name }} {{ employee.last_name }}</td>
+            <td>{{ employee.search_string }}</td>
+            <td><a class="btn btn-sm btn-outline-primary" href="/ui/employees/{{ employee.id.unwrap() }}">Details</a>
+                <button class="btn btn-sm btn-outline-danger" hx-delete="/ui/employees/{{ employee.id.unwrap() }}" hx-target="#employee-list" hx-swap="outerHTML">Delete</button></td>
+        </tr>{% endfor %}</tbody>
+    </table></div>{% endif %}
+</section>
+{% if !fragment %}</main>{% endif %}

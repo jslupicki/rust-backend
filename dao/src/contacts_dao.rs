@@ -177,7 +177,8 @@ mod tests {
     #[test]
     fn crud_operations_on_contacts() {
         let conn = &mut initialize();
-        conn.run_pending_migrations(MIGRATIONS);
+        conn.run_pending_migrations(MIGRATIONS)
+            .expect("Failed to run contacts test migrations");
         let mut contact = ContactDTO {
             id: None,
             employee_id: Some(1),

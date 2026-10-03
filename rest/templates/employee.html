@@ -1,0 +1,26 @@
+{% if !fragment %}<main class="container">{% endif %}
+<section id="employee-detail">
+    <a href="/ui/employees">← Employees</a>
+    <h1 class="h3 mt-3">{{ employee.first_name }} {{ employee.last_name }}</h1>
+    <p class="text-muted">{{ employee.search_string }}</p>
+    <h2 class="h5">Salaries</h2>
+    {% if employee.salaries.is_empty() %}<p>No salaries recorded.</p>{% else %}<ul>{% for salary in employee.salaries %}<li>{{ salary.from_date }} – {{ salary.to_date }}: {{ salary.amount }}</li>{% endfor %}</ul>{% endif %}
+    <h2 class="h5">Contacts</h2>
+    {% if employee.contacts.is_empty() %}<p>No contacts recorded.</p>{% else %}<ul>{% for contact in employee.contacts %}<li>{{ contact.from_date }} – {{ contact.to_date }}: {{ contact.phone }}{% match contact.address %}{% when Some with (address) %}, {{ address }}{% when None %}{% endmatch %}</li>{% endfor %}</ul>{% endif %}
+    <h2 class="h5 mt-4">Edit employee</h2>
+    <form method="post" action="/ui/employees" hx-post="/ui/employees" hx-target="#employee-detail" hx-swap="outerHTML">
+        {% match employee.id %}{% when Some with (id) %}<input type="hidden" name="id" value="{{ id }}">{% when None %}{% endmatch %}
+        <div class="row g-2"><div class="col-md-4"><label class="form-label">First name</label><input class="form-control" name="first_name" value="{{ employee.first_name }}" required></div>
+        <div class="col-md-4"><label class="form-label">Last name</label><input class="form-control" name="last_name" value="{{ employee.last_name }}" required></div>
+        <div class="col-md-4"><label class="form-label">Search value</label><input class="form-control" name="search_string" value="{{ employee.search_string }}"></div></div>
+        <div class="row g-2 mt-2"><div class="col-md-4"><label class="form-label">Salary from</label><input class="form-control" name="salary_from" type="date"></div>
+        <div class="col-md-4"><label class="form-label">Salary to</label><input class="form-control" name="salary_to" type="date"></div>
+        <div class="col-md-4"><label class="form-label">Salary amount</label><input class="form-control" name="salary_amount" type="number"></div></div>
+        <div class="row g-2 mt-2"><div class="col-md-4"><label class="form-label">Contact from</label><input class="form-control" name="contact_from" type="date"></div>
+        <div class="col-md-4"><label class="form-label">Contact to</label><input class="form-control" name="contact_to" type="date"></div>
+        <div class="col-md-4"><label class="form-label">Phone</label><input class="form-control" name="contact_phone"></div></div>
+        <label class="form-label mt-2">Address</label><input class="form-control" name="contact_address">
+        <button class="btn btn-primary mt-3" type="submit">Save employee</button>
+    </form>
+</section>
+{% if !fragment %}</main>{% endif %}

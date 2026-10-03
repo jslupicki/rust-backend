@@ -11,7 +11,7 @@ pub struct User {
 }
 
 #[derive(Insertable, Debug, Clone)]
-#[table_name = "users"]
+#[diesel(table_name = users)]
 pub struct NewUser {
     pub username: String,
     pub password: String,
@@ -27,7 +27,7 @@ pub struct Employee {
 }
 
 #[derive(Insertable, Debug, Clone)]
-#[table_name = "employees"]
+#[diesel(table_name = employees)]
 pub struct NewEmployee {
     pub first_name: String,
     pub last_name: String,
@@ -35,8 +35,8 @@ pub struct NewEmployee {
 }
 
 #[derive(Queryable, AsChangeset, Debug, Serialize, Associations, Identifiable, Clone)]
-#[belongs_to(Employee)]
-#[table_name = "salaries"]
+#[diesel(belongs_to(Employee))]
+#[diesel(table_name = salaries)]
 pub struct Salary {
     pub id: i32,
     pub employee_id: i32,
@@ -47,7 +47,7 @@ pub struct Salary {
 }
 
 #[derive(Insertable, Debug, Clone)]
-#[table_name = "salaries"]
+#[diesel(table_name = salaries)]
 pub struct NewSalary {
     pub employee_id: i32,
     pub from_date: NaiveDate,
@@ -57,8 +57,8 @@ pub struct NewSalary {
 }
 
 #[derive(Queryable, AsChangeset, Debug, Serialize, Associations, Identifiable, Clone)]
-#[belongs_to(Employee)]
-#[table_name = "contacts"]
+#[diesel(belongs_to(Employee))]
+#[diesel(table_name = contacts)]
 pub struct Contact {
     pub id: i32,
     pub employee_id: i32,
@@ -70,7 +70,7 @@ pub struct Contact {
 }
 
 #[derive(Insertable, Debug, Clone)]
-#[table_name = "contacts"]
+#[diesel(table_name = contacts)]
 pub struct NewContact {
     pub employee_id: i32,
     pub from_date: NaiveDate,

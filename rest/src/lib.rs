@@ -21,6 +21,7 @@ use actix_web::cookie::Cookie;
 mod session;
 mod employee;
 mod user;
+mod gui;
 
 pub use session::LoginDTO;
 pub use user::UserDTO;
@@ -41,6 +42,7 @@ pub fn config_all(cfg: &mut web::ServiceConfig) {
     user::config(cfg, "/users");
     employee::config(cfg, "/employees");
     session::config(cfg, "/auth");
+    gui::config(cfg);
     config(cfg, "/");
 }
 

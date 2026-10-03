@@ -1,5 +1,4 @@
 use std::fmt::Debug;
-use std::io::stdout;
 
 #[cfg(test)]
 use diesel::dsl::*;
@@ -23,7 +22,8 @@ pub fn initialize_log() {
 pub fn initialize_db() -> SqliteConnection {
     let mut conn = SqliteConnection::establish(TEST_DB_NAME)
         .expect(&format!("Error connecting to {}", TEST_DB_NAME));
-    conn.run_pending_migrations(MIGRATIONS);
+    conn.run_pending_migrations(MIGRATIONS)
+        .expect("Failed to run database migrations");
     conn
 }
 
@@ -152,44 +152,4 @@ where
         }
     }
 
-    fn test_without_conn(&mut self) {
-        info!("About to test {:#?}", &self);
-        // Save
-        let saved = self.save();
-        assert!(saved.is_some());
-        let saved_id = saved.unwrap().get_id();
-        assert!(saved_id.is_some());
-        let saved_id = saved_id.unwrap();
-        // Get
-        let saved = Self::get(saved_id);
-        assert!(saved.is_some());
-        let saved_id2 = saved.unwrap().get_id();
-        assert!(saved_id2.is_some());
-        let saved_id2 = saved_id2.unwrap();
-        assert_eq!(saved_id, saved_id2);
-        // Persist
-        assert!(self.get_id().is_none());
-        let persisted = self.persist();
-        assert!(persisted.is_some());
-        assert!(self.get_id().is_some());
-        let persisted_id = persisted.unwrap().get_id();
-        assert!(persisted_id.is_some());
-        let persisted_id = persisted_id.unwrap();
-        let self_id = self.get_id().unwrap();
-        assert_eq!(self_id, persisted_id);
-        // Delete by id
-        let deleted = self.delete();
-        assert_eq!(deleted, Some(1));
-        let just_deleted = Self::get(self_id);
-        assert!(just_deleted.is_none());
-        // Delete by self
-        self.persist();
-        let self_id = self.get_id().unwrap();
-        let persisted = Self::get(self_id);
-        assert!(persisted.is_some());
-        let deleted = self.delete();
-        assert_eq!(deleted, Some(1));
-        let just_deleted = Self::get(self_id);
-        assert!(just_deleted.is_none());
-    }
 }

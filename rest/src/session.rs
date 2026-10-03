@@ -156,29 +156,47 @@ pub struct LoginDTO {
     pub password: String,
 }
 
-async fn login(body: Json<LoginDTO>) -> Result<HttpResponse, Error> {
-    info!(
-        "Try to login '{}' with password '{}'",
-        &body.username, &body.password
-    );
-    for user in dao::get_users() {
-        debug!(
-            "There is user '{}' with password '{}' - admin {}",
-            user.username, user.password, user.is_admin
-        );
-    }
-    if let Some(user) = dao::validate_user(&body.username, &body.password) {
+pub fn create_session(username: &str, password: &str) -> Option<String> {
+    dao::validate_user(&username.to_string(), &password.to_string()).map(|user| {
         let session_value = Uuid::new_v4().as_hyphenated().to_string();
-        let session_cookie = Cookie::new("session", session_value.to_owned());
-        let mut response = HttpResponse::Ok().content_type("text/plain").body(format!(
-            "Login '{}' with password '{}' - session '{}'",
-            &body.username, &body.password, &session_value
-        ));
-        response.add_cookie(&session_cookie)?;
         SESSIONS
             .lock()
             .unwrap()
-            .insert(session_value, (body.username.to_owned(), user.id));
+            .insert(session_value.clone(), (username.to_owned(), user.id));
+        session_value
+    })
+}
+
+pub fn remove_session(session: &str) {
+    SESSIONS.lock().unwrap().remove(session);
+}
+
+pub fn has_session(session: &str) -> bool {
+    SESSIONS.lock().unwrap().contains_key(session)
+}
+
+pub fn session_is_admin(session: &str) -> bool {
+    SESSIONS
+        .lock()
+        .unwrap()
+        .get(session)
+        .and_then(|(_, user_id)| dao::get_user(*user_id))
+        .map(|user| user.is_admin)
+        .unwrap_or(false)
+}
+
+async fn login(body: Json<LoginDTO>) -> Result<HttpResponse, Error> {
+    info!(
+        "Try to login '{}'",
+        &body.username
+    );
+    if let Some(session_value) = create_session(&body.username, &body.password) {
+        let session_cookie = Cookie::new("session", session_value.to_owned());
+        let mut response = HttpResponse::Ok().content_type("text/plain").body(format!(
+            "Login '{}' - session '{}'",
+            &body.username, &session_value
+        ));
+        response.add_cookie(&session_cookie)?;
         Ok(response)
     } else {
         Err(ErrorUnauthorized("Wrong login or password"))
@@ -190,7 +208,7 @@ async fn logout(req: HttpRequest) -> Result<HttpResponse, Error> {
         .cookie("session")
         .unwrap_or_else(|| Cookie::new("n", "not exist"));
     info!("Logout from session '{}'", session.value());
-    SESSIONS.lock().unwrap().remove(session.value());
+    remove_session(session.value());
     Ok(HttpResponse::Ok()
         .content_type("text/plain")
         .body(format!("Logout from session '{}'", session.value())))

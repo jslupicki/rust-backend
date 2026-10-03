@@ -1,0 +1,10 @@
+{% if !fragment %}<main class="container">{% endif %}
+<section id="user-form"><a href="/ui/users">← Users</a><h1 class="h3 mt-3">User</h1>
+<form method="post" action="/ui/users" hx-post="/ui/users" hx-target="#user-form" hx-swap="outerHTML">
+    {% if user.id != 0 %}<input type="hidden" name="id" value="{{ user.id }}">{% endif %}
+    <label class="form-label">Username</label><input class="form-control mb-2" name="username" value="{{ user.username }}" required>
+    <label class="form-label">Password</label><input class="form-control mb-2" name="password" type="password" autocomplete="new-password" placeholder="Leave empty to keep current password">
+    <div class="form-check mb-3"><input class="form-check-input" name="is_admin" type="checkbox" {% if user.is_admin %}checked{% endif %}><label class="form-check-label">Administrator</label></div>
+    <button class="btn btn-primary" type="submit">Save user</button>
+</form></section>
+{% if !fragment %}</main>{% endif %}
