@@ -92,34 +92,28 @@ impl Crud for EmployeeDTO {
                                                  salaries_to_save: &Vec<SalaryDTO>,
                                                  contacts_to_save: &Vec<ContactDTO>,
                                                  conn: &mut SqliteConnection|
-         -> EmployeeDTO {
+         -> QueryResult<EmployeeDTO> {
             let e_id = e.id;
             let mut e_dto = EmployeeDTO::from(e);
             for s in salaries_to_save {
                 let mut new_s = s.clone();
                 new_s.employee_id = Some(e_id);
-                e_dto.salaries.push(new_s.save_simple(conn).unwrap());
+                e_dto.salaries.push(new_s.save_simple(conn)?);
             }
             for c in contacts_to_save {
                 let mut new_c = c.clone();
                 new_c.employee_id = Some(e_id);
-                e_dto.contacts.push(new_c.save_simple(conn).unwrap());
+                e_dto.contacts.push(new_c.save_simple(conn)?);
             }
-            e_dto
+            Ok(e_dto)
         };
         let insert =
             |e_dto: &EmployeeDTO, conn: &mut SqliteConnection| -> QueryResult<EmployeeDTO> {
                 insert_into(employees)
                     .values(NewEmployee::from(e_dto))
-                    .execute(conn)
-                    .and_then(|_| {
-                        employees
-                            .order(employee_id.desc())
-                            .first(conn)
-                            .map(|e: Employee| {
-                                employee_to_dto_with_associations(e, &self.salaries, &self.contacts, conn)
-                            })
-                    })
+                    .execute(conn)?;
+                let e = employees.order(employee_id.desc()).first(conn)?;
+                employee_to_dto_with_associations(e, &self.salaries, &self.contacts, conn)
             };
 
         if self.id.is_some() {
@@ -134,9 +128,14 @@ impl Crud for EmployeeDTO {
                         employees
                             .filter(employee_id.eq(self_id))
                             .first(conn)
-                            .map(|e: Employee| {
-                                let _ = delete_associations(e.id, conn);
-                                employee_to_dto_with_associations(e, &self.salaries, &self.contacts, conn)
+                            .and_then(|e: Employee| {
+                                delete_associations(e.id, conn)?;
+                                employee_to_dto_with_associations(
+                                    e,
+                                    &self.salaries,
+                                    &self.contacts,
+                                    conn,
+                                )
                             })
                     }
                 })
@@ -146,7 +145,7 @@ impl Crud for EmployeeDTO {
     }
 
     fn delete_simple(id_to_find: i32, conn: &mut SqliteConnection) -> QueryResult<usize> {
-        let _ = delete_associations(id_to_find, conn);
+        delete_associations(id_to_find, conn)?;
         diesel::delete(employees)
             .filter(employee_id.eq(id_to_find))
             .execute(conn)

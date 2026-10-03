@@ -1,4 +1,4 @@
-use actix_web::error::{ErrorImATeapot, ErrorInternalServerError, ErrorNotFound};
+use actix_web::error::{ErrorBadRequest, ErrorImATeapot, ErrorInternalServerError, ErrorNotFound};
 use actix_web::web::Json;
 use actix_web::{web, Error, HttpResponse};
 use actix_web::http::Method;
@@ -58,7 +58,9 @@ async fn get_users() -> Result<HttpResponse, Error> {
 }
 
 async fn get_user(path: web::Path<String>) -> Result<HttpResponse, Error> {
-    let id: i32 = path.parse().unwrap();
+    let id: i32 = path
+        .parse()
+        .map_err(|_| ErrorBadRequest("User id must be an integer"))?;
     match dao::get_user(id) {
         Some(user) => {
             let body = serde_json::to_string(&UserDTO::from(user))?;
@@ -73,27 +75,31 @@ async fn get_user(path: web::Path<String>) -> Result<HttpResponse, Error> {
 async fn update_user(user_json: Json<UserDTO>) -> Result<HttpResponse, Error> {
     let user = user_json.clone();
     let result = if let Some(id) = user.id {
-        let mut existing_user = dao::get_user(id).unwrap();
-        user.update_user(&mut existing_user);
-        dao::update_user(&existing_user)
+        match dao::get_user(id) {
+            Some(mut existing_user) => {
+                user.update_user(&mut existing_user);
+                dao::update_user(&existing_user)
+            }
+            None => return Err(ErrorNotFound(format!("Can't find user with id = {}", id))),
+        }
     } else {
         dao::create_user(&NewUser::from(user))
     };
-    if result.is_ok() {
-        Ok(HttpResponse::Ok()
+    match result {
+        Ok(user) => Ok(HttpResponse::Ok()
             .content_type("application/json")
-            .body(serde_json::to_string(&result.unwrap())?))
-    } else {
-        Err(ErrorInternalServerError(format!(
+            .body(serde_json::to_string(&user)?)),
+        Err(error) => Err(ErrorInternalServerError(format!(
             "Failed to update user {:?} because {:?}",
-            user_json,
-            result.unwrap_err()
-        )))
+            user_json, error
+        ))),
     }
 }
 
 async fn delete_user(path: web::Path<String>) -> Result<HttpResponse, Error> {
-    let id: i32 = path.parse().unwrap();
+    let id: i32 = path
+        .parse()
+        .map_err(|_| ErrorBadRequest("User id must be an integer"))?;
     if let Some(user) = dao::get_user(id) {
         match dao::delete_user(&user) {
             Ok(deleted) if deleted == 0 => Err(ErrorImATeapot("Deleted 0 users!?".to_string())),

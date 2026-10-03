@@ -1,8 +1,9 @@
 use actix_web::web::Json;
 use actix_web::{web, Error, HttpResponse};
-use actix_web::error::{ErrorInternalServerError, ErrorNotFound};
+use actix_web::error::{ErrorBadRequest, ErrorInternalServerError, ErrorNotFound};
 use actix_web::http::Method;
-use dao::{Crud, EmployeeDTO, Searchable};
+use chrono::NaiveDate;
+use dao::{ContactDTO, Crud, EmployeeDTO, SalaryDTO, Searchable};
 
 use crate::session::LoggedGuard::{Logged, LoggedAsAdmin};
 
@@ -15,7 +16,9 @@ async fn get_employees() -> Result<HttpResponse, Error> {
 }
 
 async fn get_employee(path: web::Path<String>) -> Result<HttpResponse, Error> {
-    let id: i32 = path.parse().unwrap();
+    let id: i32 = path
+        .parse()
+        .map_err(|_| ErrorBadRequest("Employee id must be an integer"))?;
     match EmployeeDTO::get(id) {
         Some(employee) => {
             let body = serde_json::to_string(&employee)?;
@@ -47,7 +50,9 @@ async fn update_employee(employee_json: Json<EmployeeDTO>) -> Result<HttpRespons
 }
 
 async fn delete_employee(path: web::Path<String>) -> Result<HttpResponse, Error> {
-    let id: i32 = path.parse().unwrap();
+    let id: i32 = path
+        .parse()
+        .map_err(|_| ErrorBadRequest("Employee id must be an integer"))?;
     let employee = EmployeeDTO::get(id);
     match employee {
         Some(e) => match e.delete() {
@@ -68,7 +73,30 @@ async fn delete_employee(path: web::Path<String>) -> Result<HttpResponse, Error>
 }
 
 async fn get_employee_template() -> Result<HttpResponse, Error> {
-    let body = "NOT YET IMPLEMENTED".to_string();
+    let employee = EmployeeDTO {
+        id: Some(1),
+        first_name: "".to_string(),
+        last_name: "".to_string(),
+        search_string: "".to_string(),
+        salaries: vec![SalaryDTO {
+            id: Some(1),
+            employee_id: Some(1),
+            from_date: NaiveDate::from_ymd_opt(2000, 1, 1).unwrap(),
+            to_date: NaiveDate::from_ymd_opt(2099, 12, 31).unwrap(),
+            amount: 0,
+            search_string: "".to_string(),
+        }],
+        contacts: vec![ContactDTO {
+            id: Some(1),
+            employee_id: Some(1),
+            from_date: NaiveDate::from_ymd_opt(2000, 1, 1).unwrap(),
+            to_date: NaiveDate::from_ymd_opt(2099, 12, 31).unwrap(),
+            phone: "".to_string(),
+            address: Some("".to_string()),
+            search_string: "".to_string(),
+        }],
+    };
+    let body = serde_json::to_string(&employee)?;
     Ok(HttpResponse::Ok()
         .content_type("application/json")
         .body(body))

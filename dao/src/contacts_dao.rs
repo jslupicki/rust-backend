@@ -131,17 +131,34 @@ impl Crud for ContactDTO {
 
 impl Searchable for ContactDTO {
     fn get_all_with_connection(conn: &mut SqliteConnection) -> Vec<Self> {
-        todo!()
+        contacts
+            .load::<Contact>(conn)
+            .expect("Load contacts failed")
+            .into_iter()
+            .map(ContactDTO::from)
+            .collect()
     }
 
     fn search_with_connection(s: &str, conn: &mut SqliteConnection) -> Vec<Self> {
-        todo!()
+        contacts
+            .filter(search_string.like(s))
+            .load::<Contact>(conn)
+            .expect("Search contacts failed")
+            .into_iter()
+            .map(ContactDTO::from)
+            .collect()
     }
 }
 
 impl SearchableByParent for ContactDTO {
     fn search_by_parent_id_with_connection(parent_id: i32, conn: &mut SqliteConnection) -> Vec<Self> {
-        todo!()
+        contacts
+            .filter(employee_id.eq(parent_id))
+            .load::<Contact>(conn)
+            .expect("Load contacts by employee failed")
+            .into_iter()
+            .map(ContactDTO::from)
+            .collect()
     }
 }
 

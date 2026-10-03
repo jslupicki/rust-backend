@@ -126,11 +126,22 @@ impl Crud for SalaryDTO {
 
 impl Searchable for SalaryDTO {
     fn get_all_with_connection(conn: &mut SqliteConnection) -> Vec<Self> {
-        todo!()
+        salaries
+            .load::<Salary>(conn)
+            .expect("Load salaries failed")
+            .into_iter()
+            .map(SalaryDTO::from)
+            .collect()
     }
 
     fn search_with_connection(s: &str, conn: &mut SqliteConnection) -> Vec<Self> {
-        todo!()
+        salaries
+            .filter(search_string.like(s))
+            .load::<Salary>(conn)
+            .expect("Search salaries failed")
+            .into_iter()
+            .map(SalaryDTO::from)
+            .collect()
     }
 }
 
@@ -139,7 +150,13 @@ impl SearchableByParent for SalaryDTO {
         parent_id: i32,
         conn: &mut SqliteConnection,
     ) -> Vec<Self> {
-        todo!()
+        salaries
+            .filter(employee_id.eq(parent_id))
+            .load::<Salary>(conn)
+            .expect("Load salaries by employee failed")
+            .into_iter()
+            .map(SalaryDTO::from)
+            .collect()
     }
 }
 

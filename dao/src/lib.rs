@@ -20,8 +20,10 @@ use diesel::QueryResult;
 
 pub use base_dao::{Crud, Searchable, SearchableByParent};
 pub use connection::{get_connection, initialize_db, MIGRATIONS};
+pub use contacts_dao::ContactDTO;
 pub use employees_dao::EmployeeDTO;
 pub use models::*;
+pub use salaries_dao::SalaryDTO;
 
 mod base_dao;
 #[cfg(test)]
