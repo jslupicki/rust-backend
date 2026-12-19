@@ -10,14 +10,14 @@ use crate::main_tests::login_as_admin;
 async fn employee_crud_template_and_validation() {
     setup_test!("employee_crud_template_and_validation");
 
-    let mut app = test::init_service(App::new().configure(|cfg| rest::config_all(cfg))).await;
+    let mut app = test::init_service(App::new().configure(rest::config_all)).await;
     let admin_session = login_as_admin(&mut app).await.expect("admin login failed");
 
     let template_request = test::TestRequest::get()
         .uri("/employees/template")
         .cookie(admin_session.clone())
         .to_request();
-    let template_response = test::call_service(&mut app, template_request).await;
+    let template_response = test::call_service(&app, template_request).await;
     assert_eq!(StatusCode::OK, template_response.status());
     let template: EmployeeDTO = test::read_body_json(template_response).await;
     assert_eq!(Some(1), template.id);
@@ -52,7 +52,7 @@ async fn employee_crud_template_and_validation() {
         .cookie(admin_session.clone())
         .set_json(&employee)
         .to_request();
-    let create_response = test::call_service(&mut app, create_request).await;
+    let create_response = test::call_service(&app, create_request).await;
     assert_eq!(StatusCode::OK, create_response.status());
     let created: EmployeeDTO = test::read_body_json(create_response).await;
     let employee_id = created.id.expect("created employee has no id");
@@ -67,7 +67,7 @@ async fn employee_crud_template_and_validation() {
         .uri(&format!("/employees/{}", employee_id))
         .cookie(admin_session.clone())
         .to_request();
-    let get_response = test::call_service(&mut app, get_request).await;
+    let get_response = test::call_service(&app, get_request).await;
     assert_eq!(StatusCode::OK, get_response.status());
 
     let mut updated = created.clone();
@@ -77,27 +77,27 @@ async fn employee_crud_template_and_validation() {
         .cookie(admin_session.clone())
         .set_json(&updated)
         .to_request();
-    let update_response = test::call_service(&mut app, update_request).await;
+    let update_response = test::call_service(&app, update_request).await;
     assert_eq!(StatusCode::OK, update_response.status());
 
     let invalid_request = test::TestRequest::get()
         .uri("/employees/not-an-id")
         .cookie(admin_session.clone())
         .to_request();
-    let invalid_response = test::call_service(&mut app, invalid_request).await;
+    let invalid_response = test::call_service(&app, invalid_request).await;
     assert_eq!(StatusCode::BAD_REQUEST, invalid_response.status());
 
     let missing_request = test::TestRequest::get()
         .uri("/employees/999999")
         .cookie(admin_session.clone())
         .to_request();
-    let missing_response = test::call_service(&mut app, missing_request).await;
+    let missing_response = test::call_service(&app, missing_request).await;
     assert_eq!(StatusCode::NOT_FOUND, missing_response.status());
 
     let delete_request = test::TestRequest::delete()
         .uri(&format!("/employees/{}", employee_id))
         .cookie(admin_session)
         .to_request();
-    let delete_response = test::call_service(&mut app, delete_request).await;
+    let delete_response = test::call_service(&app, delete_request).await;
     assert_eq!(StatusCode::OK, delete_response.status());
 }

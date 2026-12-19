@@ -1,5 +1,6 @@
 use actix_web::{test, App};
 use actix_web::http::Method;
+use log::info;
 use crate::commons_for_tests;
 use crate::main_tests::login_as_admin;
 
@@ -7,7 +8,7 @@ use crate::main_tests::login_as_admin;
 async fn check_login_guard() {
     setup_test!("check_login_guard");
 
-    let mut app = test::init_service(App::new().configure(|cfg| rest::config_all(cfg))).await;
+    let mut app = test::init_service(App::new().configure(rest::config_all)).await;
     let session = login_as_admin(&mut app).await;
 
     assert!(session.is_some());
@@ -17,7 +18,7 @@ async fn check_login_guard() {
             .uri("/users/template")
             .method(Method::GET)
             .to_request();
-        let resp = test::call_service(&mut app, req).await;
+        let resp = test::call_service(&app, req).await;
         info!("Hello");
         info!("GET /users/template => {:#?}", resp.status());
     }

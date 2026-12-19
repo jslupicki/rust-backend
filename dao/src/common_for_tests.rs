@@ -4,7 +4,8 @@ use std::fmt::Debug;
 use diesel::dsl::*;
 use diesel::prelude::*;
 use diesel::sqlite::SqliteConnection;
-use diesel_migrations::{EmbeddedMigrations, MigrationHarness};
+use log::info;
+use diesel_migrations::{EmbeddedMigrations, MigrationHarness, embed_migrations};
 use crate::base_dao::{Crud, HaveId};
 use crate::schema::employees::dsl::id as employee_id;
 use crate::schema::employees::dsl::*;
@@ -21,7 +22,7 @@ pub fn initialize_log() {
 
 pub fn initialize_db() -> SqliteConnection {
     let mut conn = SqliteConnection::establish(TEST_DB_NAME)
-        .expect(&format!("Error connecting to {}", TEST_DB_NAME));
+        .unwrap_or_else(|_| panic!("Error connecting to {}", TEST_DB_NAME));
     conn.run_pending_migrations(MIGRATIONS)
         .expect("Failed to run database migrations");
     conn
@@ -98,7 +99,7 @@ where
     }
 
     fn test_with_assertion(&mut self, assertions: Assertions<Self>, conn: &mut SqliteConnection) {
-        info!("About to test {:#?}", &self);
+        info!("About to test {:#?}", self);
         // Save
         let saved = self.save_in_transaction(conn);
         assert!(saved.is_some());

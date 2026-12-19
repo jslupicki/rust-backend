@@ -26,10 +26,7 @@ async fn get_employee(path: web::Path<String>) -> Result<HttpResponse, Error> {
                 .content_type("application/json")
                 .body(body))
         }
-        None => Err(ErrorNotFound(format!(
-            "Can't find employee with id = {}",
-            id
-        ))),
+        None => Err(ErrorNotFound(format!("Can't find employee with id = {id}"))),
     }
 }
 
@@ -43,8 +40,7 @@ async fn update_employee(employee_json: Json<EmployeeDTO>) -> Result<HttpRespons
                 .body(body))
         }
         None => Err(ErrorInternalServerError(format!(
-            "Failed to update employee {:?}",
-            employee_json
+            "Failed to update employee {employee_json:?}"
         ))),
     }
 }
@@ -56,19 +52,15 @@ async fn delete_employee(path: web::Path<String>) -> Result<HttpResponse, Error>
     let employee = EmployeeDTO::get(id);
     match employee {
         Some(e) => match e.delete() {
-            Some(n) if n == 1 => Ok(HttpResponse::Ok()
+            Some(1) => Ok(HttpResponse::Ok()
                 .content_type("application/json")
-                .body(format!("Removed employee with id = {}", id))),
+                .body(format!("Removed employee with id = {id}"))),
             Some(n) => Err(ErrorInternalServerError(format!(
-                "Removed {} employees with id = {}",
-                n, id
+                "Removed {n} employees with id = {id}"
             ))),
             None => Err(ErrorInternalServerError("???")),
         },
-        None => Err(ErrorNotFound(format!(
-            "Not found employee with id = {}",
-            id
-        ))),
+        None => Err(ErrorNotFound(format!("Not found employee with id = {id}"))),
     }
 }
 
@@ -111,12 +103,12 @@ pub fn config(cfg: &mut web::ServiceConfig, prefix: &str) {
             .route(web::post().to(update_employee)),
     );
     cfg.service(
-        web::resource(format!("{}{}", prefix, "/template"))
+        web::resource(format!("{prefix}/template"))
             .wrap(Logged)
             .route(web::get().to(get_employee_template)),
     );
     cfg.service(
-        web::resource(format!("{}{}", prefix, "/{id}"))
+        web::resource(format!("{prefix}/{{id}}"))
             .wrap(LoggedAsAdmin(&[Method::DELETE]))
             .route(web::get().to(get_employee))
             .route(web::delete().to(delete_employee)),

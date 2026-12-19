@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::Mutex;
+use std::sync::{LazyLock, Mutex};
 use std::task::{Context, Poll};
 
 use actix_http::StatusCode;
@@ -13,20 +13,21 @@ use actix_web::web::Json;
 use actix_web::{web, Error, HttpRequest, HttpResponse};
 use actix_web::http::Method;
 use futures::future::{ok, Ready};
+use log::{debug, error, info};
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use LoggedGuard::{Logged, LoggedAsAdmin, LoggedAsAdminWithException, LoggedWithException};
 
-lazy_static! {
-    /// Map: session_id -> (username, user_id)
-    static ref SESSIONS: Mutex<HashMap<String, (String, i32)>> = Mutex::new(HashMap::new());
-}
+/// Map: session_id -> (username, user_id)
+static SESSIONS: LazyLock<Mutex<HashMap<String, (String, i32)>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
 
 pub enum LoggedGuard {
     Logged,
     LoggedWithException(&'static [Method]),
     LoggedAsAdmin(&'static [Method]),
-    #[allow(dead_code)]
+    #[expect(dead_code)]
     LoggedAsAdminWithException(&'static [Method], &'static [Method]),
 }
 
@@ -51,17 +52,17 @@ where
             LoggedWithException(except) => ok(LoggedGuardMiddleware {
                 service,
                 as_admin: &[],
-                except: except,
+                except,
             }),
             LoggedAsAdmin(as_admin) => ok(LoggedGuardMiddleware {
                 service,
-                as_admin: as_admin,
+                as_admin,
                 except: &[],
             }),
             LoggedAsAdminWithException(as_admin, except) => ok(LoggedGuardMiddleware {
                 service,
-                as_admin: as_admin,
-                except: except,
+                as_admin,
+                except,
             }),
         }
     }
@@ -147,7 +148,7 @@ pub fn is_logged(req: &ServiceRequest, as_admin: &[Method], except: &[Method]) -
 }
 
 fn contain_method(method: &Method, methods: &[Method]) -> bool {
-    methods.iter().find(|m| m == method).is_some()
+    methods.contains(method)
 }
 
 #[derive(Serialize, Deserialize)]
@@ -181,20 +182,19 @@ pub fn session_is_admin(session: &str) -> bool {
         .unwrap()
         .get(session)
         .and_then(|(_, user_id)| dao::get_user(*user_id))
-        .map(|user| user.is_admin)
-        .unwrap_or(false)
+        .is_some_and(|user| user.is_admin)
 }
 
 async fn login(body: Json<LoginDTO>) -> Result<HttpResponse, Error> {
     info!(
         "Try to login '{}'",
-        &body.username
+        body.username
     );
     if let Some(session_value) = create_session(&body.username, &body.password) {
         let session_cookie = Cookie::new("session", session_value.to_owned());
         let mut response = HttpResponse::Ok().content_type("text/plain").body(format!(
             "Login '{}' - session '{}'",
-            &body.username, &session_value
+            body.username, session_value
         ));
         response.add_cookie(&session_cookie)?;
         Ok(response)
@@ -233,7 +233,7 @@ pub fn config(cfg: &mut web::ServiceConfig, prefix: &str) {
             .route(web::delete().to(logout)),
     );
     cfg.service(
-        web::resource(format!("{}{}", prefix, "/template"))
+        web::resource(format!("{prefix}/template"))
             .route(web::get().to(get_login_template)),
     );
 }

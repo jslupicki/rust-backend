@@ -2,6 +2,7 @@ use chrono::NaiveDate;
 use diesel::dsl::*;
 use diesel::prelude::*;
 use diesel::sqlite::SqliteConnection;
+use serde::{Deserialize, Serialize};
 
 use crate::base_dao::SearchableByParent;
 use crate::base_dao::{Crud, HaveId};
@@ -106,8 +107,7 @@ impl Crud for ContactDTO {
                         .map(|c: Contact| ContactDTO::from(c))
                 })
         }
-        if self.id.is_some() {
-            let self_id = self.id.unwrap();
+        if let Some(self_id) = self.id {
             let updated = diesel::update(contacts.filter(contact_id.eq(self_id)))
                 .set(Contact::from(self))
                 .execute(conn)?;
@@ -164,7 +164,7 @@ impl SearchableByParent for ContactDTO {
 
 #[cfg(test)]
 mod tests {
-    use diesel_migrations::{EmbeddedMigrations, MigrationHarness};
+    use diesel_migrations::{EmbeddedMigrations, MigrationHarness, embed_migrations};
 
     use crate::common_for_tests::*;
 

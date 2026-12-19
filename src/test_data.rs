@@ -1,3 +1,5 @@
+use std::sync::LazyLock;
+
 use actix_web::http::Method;
 
 #[derive(Debug)]
@@ -8,8 +10,8 @@ pub struct UrlCall {
     pub have_to_be_admin: bool,
 }
 
-lazy_static! {
-    pub static ref URLS: Vec<UrlCall> = vec![
+pub static URLS: LazyLock<Vec<UrlCall>> = LazyLock::new(|| {
+    vec![
         UrlCall{
             url: "/auth",
             method: Method::POST,
@@ -95,5 +97,5 @@ lazy_static! {
             guarded: true,
             have_to_be_admin: false,
         },
-    ];
-}
+    ]
+});

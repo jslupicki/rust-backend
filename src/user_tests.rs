@@ -1,5 +1,6 @@
 use actix_web::{test, App};
 use actix_web::http::StatusCode;
+use log::info;
 use rest::UserDTO;
 
 use crate::commons_for_tests;
@@ -9,7 +10,7 @@ use crate::main_tests::{login_as_admin, login_as_user};
 async fn get_all_users() {
     setup_test!("get_all_users");
 
-    let mut app = test::init_service(App::new().configure(|cfg| rest::config_all(cfg))).await;
+    let mut app = test::init_service(App::new().configure(rest::config_all)).await;
     let session = login_as_user(&mut app).await;
 
     assert!(session.is_some());
@@ -19,7 +20,7 @@ async fn get_all_users() {
             .uri("/users")
             .cookie(session.clone())
             .to_request();
-        let users: Vec<UserDTO> = test::call_and_read_body_json(&mut app, req).await;
+        let users: Vec<UserDTO> = test::call_and_read_body_json(&app, req).await;
         assert_eq!(users.len(), 2);
     }
 }
@@ -28,7 +29,7 @@ async fn get_all_users() {
 async fn get_specific_user() {
     setup_test!("get_specific_user");
 
-    let mut app = test::init_service(App::new().configure(|cfg| rest::config_all(cfg))).await;
+    let mut app = test::init_service(App::new().configure(rest::config_all)).await;
     let session = login_as_user(&mut app).await;
 
     assert!(session.is_some());
@@ -38,20 +39,20 @@ async fn get_specific_user() {
             .uri("/users/1")
             .cookie(session.clone())
             .to_request();
-        let user: UserDTO = test::call_and_read_body_json(&mut app, req).await;
+        let user: UserDTO = test::call_and_read_body_json(&app, req).await;
         assert!(user.id.is_some());
         assert_eq!(user.id.unwrap(), 1);
         assert_eq!(user.username.unwrap(), String::from("user"));
-        assert_eq!(user.is_admin.unwrap(), false);
+        assert!(!user.is_admin.unwrap());
         let req = test::TestRequest::get()
             .uri("/users/2")
             .cookie(session.clone())
             .to_request();
-        let user: UserDTO = test::call_and_read_body_json(&mut app, req).await;
+        let user: UserDTO = test::call_and_read_body_json(&app, req).await;
         assert!(user.id.is_some());
         assert_eq!(user.id.unwrap(), 2);
         assert_eq!(user.username.unwrap(), String::from("admin"));
-        assert_eq!(user.is_admin.unwrap(), true);
+        assert!(user.is_admin.unwrap());
     }
 }
 
@@ -59,7 +60,7 @@ async fn get_specific_user() {
 async fn update_user() {
     setup_test!("update_user");
 
-    let mut app = test::init_service(App::new().configure(|cfg| rest::config_all(cfg))).await;
+    let mut app = test::init_service(App::new().configure(rest::config_all)).await;
     let session = login_as_admin(&mut app).await;
 
     assert!(session.is_some());
@@ -76,7 +77,7 @@ async fn update_user() {
             .cookie(session.clone())
             .set_json(&user)
             .to_request();
-        let resp = test::call_service(&mut app, req).await;
+        let resp = test::call_service(&app, req).await;
 
         assert!(resp.status().is_success());
 
@@ -84,13 +85,13 @@ async fn update_user() {
             .uri("/users/1")
             .cookie(session.clone())
             .to_request();
-        let user: UserDTO = test::call_and_read_body_json(&mut app, req).await;
+        let user: UserDTO = test::call_and_read_body_json(&app, req).await;
 
         assert!(user.id.is_some());
         assert_eq!(user.id.unwrap(), 1);
         assert_eq!(user.username.unwrap(), String::from("updated"));
         assert_eq!(user.password.unwrap(), String::from("updated"));
-        assert_eq!(user.is_admin.unwrap(), false);
+        assert!(!user.is_admin.unwrap());
 
         let user = UserDTO {
             id: Some(1),
@@ -103,7 +104,7 @@ async fn update_user() {
             .cookie(session.clone())
             .set_json(&user)
             .to_request();
-        let resp = test::call_service(&mut app, req).await;
+        let resp = test::call_service(&app, req).await;
 
         assert!(resp.status().is_success());
 
@@ -111,13 +112,13 @@ async fn update_user() {
             .uri("/users/1")
             .cookie(session.clone())
             .to_request();
-        let user: UserDTO = test::call_and_read_body_json(&mut app, req).await;
+        let user: UserDTO = test::call_and_read_body_json(&app, req).await;
 
         assert!(user.id.is_some());
         assert_eq!(user.id.unwrap(), 1);
         assert_eq!(user.username.unwrap(), String::from("updated2"));
         assert_eq!(user.password.unwrap(), String::from("updated2"));
-        assert_eq!(user.is_admin.unwrap(), false);
+        assert!(!user.is_admin.unwrap());
     }
 }
 
@@ -125,7 +126,7 @@ async fn update_user() {
 async fn delete_user() {
     setup_test!("delete_user");
 
-    let mut app = test::init_service(App::new().configure(|cfg| rest::config_all(cfg))).await;
+    let mut app = test::init_service(App::new().configure(rest::config_all)).await;
     let session = login_as_admin(&mut app).await;
 
     assert!(session.is_some());
@@ -136,7 +137,7 @@ async fn delete_user() {
             .uri("/users/1")
             .cookie(session.clone())
             .to_request();
-        let resp = test::call_service(&mut app, req).await;
+        let resp = test::call_service(&app, req).await;
 
         assert!(resp.status().is_success());
 
@@ -144,7 +145,7 @@ async fn delete_user() {
             .uri("/users/1")
             .cookie(session.clone())
             .to_request();
-        let resp = test::call_service(&mut app, req).await;
+        let resp = test::call_service(&app, req).await;
 
         assert_eq!(StatusCode::NOT_FOUND, resp.status());
     }

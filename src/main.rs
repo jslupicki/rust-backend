@@ -1,18 +1,4 @@
-extern crate dao;
-#[cfg(test)]
-extern crate diesel;
-#[cfg(test)]
-extern crate diesel_migrations;
-#[cfg(test)]
-#[macro_use]
-extern crate lazy_static;
-#[macro_use]
-extern crate log;
-extern crate log4rs;
-extern crate rest;
-#[cfg(test)]
-#[macro_use]
-extern crate scopeguard;
+use log::info;
 
 #[cfg(test)]
 mod test_data;

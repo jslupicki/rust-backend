@@ -2,6 +2,7 @@ use chrono::NaiveDate;
 use diesel::dsl::*;
 use diesel::prelude::*;
 use diesel::sqlite::SqliteConnection;
+use serde::{Deserialize, Serialize};
 
 use crate::base_dao::SearchableByParent;
 use crate::base_dao::{Crud, HaveId};
@@ -101,8 +102,7 @@ impl Crud for SalaryDTO {
                         .map(|s: Salary| SalaryDTO::from(s))
                 })
         }
-        if self.id.is_some() {
-            let self_id = self.id.unwrap();
+        if let Some(self_id) = self.id {
             let updated = diesel::update(salaries.filter(salary_id.eq(self_id)))
                 .set(Salary::from(self))
                 .execute(conn)?;
@@ -163,7 +163,7 @@ impl SearchableByParent for SalaryDTO {
 #[cfg(test)]
 mod tests {
     use crate::common_for_tests::*;
-    use diesel_migrations::{EmbeddedMigrations, MigrationHarness};
+    use diesel_migrations::{EmbeddedMigrations, MigrationHarness, embed_migrations};
 
     use super::*;
 

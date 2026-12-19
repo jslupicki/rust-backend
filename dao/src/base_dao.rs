@@ -25,14 +25,14 @@ where
     fn save_in_transaction(&self, conn: &mut SqliteConnection) -> Option<Self> {
         conn.transaction(|conn| self.save_simple(conn))
             .optional()
-            .unwrap_or(None)
+            .ok()
+            .flatten()
     }
 
     /// The same as save_in_transaction() but then update Self by result - useful when you want save new record without ID and update Self with ID from database
     fn persist_in_transaction(&mut self, conn: &mut SqliteConnection) -> Option<Self> {
-        self.save_in_transaction(conn).map(|s| {
-            self.update(&s);
-            s
+        self.save_in_transaction(conn).inspect(|s| {
+            self.update(s);
         })
     }
 
@@ -40,7 +40,8 @@ where
     fn get_with_conn(id_to_find: i32, conn: &mut SqliteConnection) -> Option<Self> {
         Self::get_simple(id_to_find, conn)
             .optional()
-            .unwrap_or(None)
+            .ok()
+            .flatten()
     }
 
     /// Delete by ID and provided connection

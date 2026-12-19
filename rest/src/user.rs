@@ -3,6 +3,7 @@ use actix_web::web::Json;
 use actix_web::{web, Error, HttpResponse};
 use actix_web::http::Method;
 use dao::{NewUser, User};
+use serde::{Deserialize, Serialize};
 
 use crate::session::LoggedGuard::{Logged, LoggedAsAdmin};
 
@@ -28,9 +29,9 @@ impl From<User> for UserDTO {
 impl From<UserDTO> for NewUser {
     fn from(u: UserDTO) -> Self {
         NewUser {
-            username: u.username.unwrap_or("".to_string()),
-            password: u.password.unwrap_or("".to_string()),
-            is_admin: u.is_admin.unwrap_or(false),
+            username: u.username.unwrap_or_default(),
+            password: u.password.unwrap_or_default(),
+            is_admin: u.is_admin.unwrap_or_default(),
         }
     }
 }
@@ -68,7 +69,7 @@ async fn get_user(path: web::Path<String>) -> Result<HttpResponse, Error> {
                 .content_type("application/json")
                 .body(body))
         }
-        None => Err(ErrorNotFound(format!("Can't find user with id = {}", id))),
+        None => Err(ErrorNotFound(format!("Can't find user with id = {id}"))),
     }
 }
 
@@ -80,7 +81,7 @@ async fn update_user(user_json: Json<UserDTO>) -> Result<HttpResponse, Error> {
                 user.update_user(&mut existing_user);
                 dao::update_user(&existing_user)
             }
-            None => return Err(ErrorNotFound(format!("Can't find user with id = {}", id))),
+            None => return Err(ErrorNotFound(format!("Can't find user with id = {id}"))),
         }
     } else {
         dao::create_user(&NewUser::from(user))
@@ -90,8 +91,7 @@ async fn update_user(user_json: Json<UserDTO>) -> Result<HttpResponse, Error> {
             .content_type("application/json")
             .body(serde_json::to_string(&user)?)),
         Err(error) => Err(ErrorInternalServerError(format!(
-            "Failed to update user {:?} because {:?}",
-            user_json, error
+            "Failed to update user {user_json:?} because {error:?}"
         ))),
     }
 }
@@ -102,9 +102,9 @@ async fn delete_user(path: web::Path<String>) -> Result<HttpResponse, Error> {
         .map_err(|_| ErrorBadRequest("User id must be an integer"))?;
     if let Some(user) = dao::get_user(id) {
         match dao::delete_user(&user) {
-            Ok(deleted) if deleted == 0 => Err(ErrorImATeapot("Deleted 0 users!?".to_string())),
+            Ok(0) => Err(ErrorImATeapot("Deleted 0 users!?".to_string())),
             Ok(deleted) if deleted > 1 => {
-                Err(ErrorImATeapot(format!("Deleted {}>1 users!?", deleted)))
+                Err(ErrorImATeapot(format!("Deleted {deleted}>1 users!?")))
             }
             Ok(_) => Ok(HttpResponse::Ok()
                 .content_type("application/json")
@@ -112,7 +112,7 @@ async fn delete_user(path: web::Path<String>) -> Result<HttpResponse, Error> {
             Err(e) => Err(ErrorInternalServerError(e)),
         }
     } else {
-        Err(ErrorNotFound(format!("Can't find user with id = {}", id)))
+        Err(ErrorNotFound(format!("Can't find user with id = {id}")))
     }
 }
 
@@ -138,12 +138,12 @@ pub fn config(cfg: &mut web::ServiceConfig, prefix: &str) {
             .route(web::post().to(update_user)),
     );
     cfg.service(
-        web::resource(format!("{}{}", prefix, "/template"))
+        web::resource(format!("{prefix}/template"))
             .wrap(Logged)
             .route(web::get().to(get_user_template)),
     );
     cfg.service(
-        web::resource(format!("{}{}", prefix, "/{id}"))
+        web::resource(format!("{prefix}/{{id}}"))
             .wrap(LoggedAsAdmin(&[Method::DELETE]))
             .route(web::get().to(get_user))
             .route(web::delete().to(delete_user)),

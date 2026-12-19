@@ -1,6 +1,7 @@
 use diesel::dsl::*;
 use diesel::prelude::*;
 use diesel::sqlite::SqliteConnection;
+use serde::{Deserialize, Serialize};
 
 use crate::base_dao::{Crud, HaveId, Searchable};
 use crate::contacts_dao::ContactDTO;
@@ -116,8 +117,7 @@ impl Crud for EmployeeDTO {
                 employee_to_dto_with_associations(e, &self.salaries, &self.contacts, conn)
             };
 
-        if self.id.is_some() {
-            let self_id = self.id.unwrap();
+        if let Some(self_id) = self.id {
             diesel::update(employees.filter(employee_id.eq(self_id)))
                 .set(Employee::from(self))
                 .execute(conn)

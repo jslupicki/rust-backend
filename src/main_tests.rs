@@ -5,6 +5,7 @@ use actix_web::{test, App};
 use actix_web::cookie::Cookie;
 use actix_web::http::StatusCode;
 use bytes::Bytes;
+use log::{debug, info};
 
 use rest::LoginDTO;
 
@@ -15,11 +16,11 @@ use crate::test_data::URLS;
 async fn call_to_index_should_return_hello_world() {
     setup_test!("call_to_index_should_return_hello_world");
 
-    let mut app = test::init_service(App::new().configure(|cfg| rest::config_all(cfg))).await;
+    let app = test::init_service(App::new().configure(rest::config_all)).await;
     let req = test::TestRequest::default()
         .insert_header(("content-type", "text/plain"))
         .to_request();
-    let resp = test::call_service(&mut app, req).await;
+    let resp = test::call_service(&app, req).await;
 
     assert!(resp.status().is_success());
     let result = test::read_body(resp).await;
@@ -30,7 +31,7 @@ async fn call_to_index_should_return_hello_world() {
 async fn login_with_correct_credentials() {
     setup_test!("login_with_correct_credentials");
 
-    let mut app = test::init_service(App::new().configure(|cfg| rest::config_all(cfg))).await;
+    let app = test::init_service(App::new().configure(rest::config_all)).await;
     let credentials = LoginDTO {
         username: String::from("admin"),
         password: String::from("fb001dfcffd1c899f3297871406242f097aecf1a5342ccf3ebcd116146188e4b"),
@@ -39,7 +40,7 @@ async fn login_with_correct_credentials() {
         .uri("/auth")
         .set_json(&credentials)
         .to_request();
-    let resp = test::call_service(&mut app, req).await;
+    let resp = test::call_service(&app, req).await;
     let session = resp.response().cookies().find(|c| c.name() == "session");
 
     assert!(resp.status().is_success());
@@ -50,7 +51,7 @@ async fn login_with_correct_credentials() {
 async fn login_with_incorrect_credentials() {
     setup_test!("login_with_incorrect_credentials");
 
-    let mut app = test::init_service(App::new().configure(|cfg| rest::config_all(cfg))).await;
+    let app = test::init_service(App::new().configure(rest::config_all)).await;
     let credentials = LoginDTO {
         username: String::from("admin"),
         password: String::from("wrong password"),
@@ -59,7 +60,7 @@ async fn login_with_incorrect_credentials() {
         .uri("/auth")
         .set_json(&credentials)
         .to_request();
-    let resp = test::call_service(&mut app, req).await;
+    let resp = test::call_service(&app, req).await;
     let session = resp.response().cookies().find(|c| c.name() == "session");
 
     assert_eq!(StatusCode::UNAUTHORIZED, resp.status());
@@ -70,7 +71,7 @@ async fn login_with_incorrect_credentials() {
 async fn check_access_control() {
     setup_test!("check_access_control");
 
-    let mut app = test::init_service(App::new().configure(|cfg| rest::config_all(cfg))).await;
+    let mut app = test::init_service(App::new().configure(rest::config_all)).await;
     let admin_session = login_as_admin(&mut app).await;
     let user_session = login_as_user(&mut app).await;
 
@@ -92,10 +93,10 @@ async fn check_access_control() {
                 .method(url.method.clone())
                 .cookie(user_session.clone())
                 .to_request();
-            let resp_without_session = test::call_service(&mut app, req_without_session).await;
+            let resp_without_session = test::call_service(&app, req_without_session).await;
             let resp_with_admin_session =
-                test::call_service(&mut app, req_with_admin_session).await;
-            let resp_with_user_session = test::call_service(&mut app, req_with_user_session).await;
+                test::call_service(&app, req_with_admin_session).await;
+            let resp_with_user_session = test::call_service(&app, req_with_user_session).await;
             if url.guarded {
                 assert_eq!(
                     StatusCode::UNAUTHORIZED,

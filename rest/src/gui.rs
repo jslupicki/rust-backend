@@ -106,8 +106,7 @@ fn render<T: Template>(template: T) -> Result<HttpResponse> {
 async fn login_page(req: HttpRequest) -> Result<HttpResponse> {
     if req
         .cookie("session")
-        .map(|cookie| has_session(cookie.value()))
-        .unwrap_or(false)
+        .is_some_and(|cookie| has_session(cookie.value()))
     {
         return Ok(HttpResponse::SeeOther()
             .insert_header((header::LOCATION, "/ui"))
@@ -157,8 +156,7 @@ async fn dashboard(req: HttpRequest) -> Result<HttpResponse> {
 fn session_or_redirect(req: &HttpRequest) -> Option<HttpResponse> {
     let valid = req
         .cookie("session")
-        .map(|cookie| has_session(cookie.value()))
-        .unwrap_or(false);
+        .is_some_and(|cookie| has_session(cookie.value()));
     if valid {
         None
     } else {
@@ -269,13 +267,13 @@ async fn save_employee(
     }
     let form = form.into_inner();
     let mut employee = employee_from_form(form);
-    if let Some(id) = employee.id {
-        if employee.salaries.is_empty() && employee.contacts.is_empty() {
-            if let Some(existing) = EmployeeDTO::get(id) {
-                employee.salaries = existing.salaries;
-                employee.contacts = existing.contacts;
-            }
-        }
+    if let Some(id) = employee.id
+        && employee.salaries.is_empty()
+        && employee.contacts.is_empty()
+        && let Some(existing) = EmployeeDTO::get(id)
+    {
+        employee.salaries = existing.salaries;
+        employee.contacts = existing.contacts;
     }
     match employee.persist() {
         Some(saved) => render(EmployeePage {

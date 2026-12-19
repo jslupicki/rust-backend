@@ -1,6 +1,7 @@
 use diesel::dsl::*;
 use diesel::prelude::*;
 use diesel::sqlite::SqliteConnection;
+use log::info;
 
 use crate::models::{NewUser, User};
 use crate::schema::users::dsl::*;
@@ -36,7 +37,8 @@ pub fn get_user(id_to_find: i32, conn: &mut SqliteConnection) -> Option<User> {
         .filter(id.eq(id_to_find))
         .first(conn)
         .optional()
-        .unwrap_or(None)
+        .ok()
+        .flatten()
 }
 
 pub fn validate_user(
@@ -52,7 +54,8 @@ pub fn validate_user(
         .filter(username.eq(username_p).and(password.eq(password_p)))
         .first(conn)
         .optional()
-        .unwrap_or(None)
+        .ok()
+        .flatten()
 }
 
 #[cfg(test)]

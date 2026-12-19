@@ -1,4 +1,6 @@
 use chrono::NaiveDate;
+use diesel::prelude::*;
+use serde::Serialize;
 
 use crate::schema::{contacts, employees, salaries, users};
 

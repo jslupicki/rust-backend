@@ -1,21 +1,3 @@
-extern crate chrono;
-#[macro_use]
-extern crate diesel;
-#[macro_use]
-extern crate diesel_migrations;
-extern crate dotenv;
-#[macro_use]
-extern crate lazy_static;
-#[macro_use]
-extern crate log;
-extern crate log4rs;
-extern crate monitor;
-extern crate r2d2;
-extern crate serde;
-#[macro_use]
-extern crate serde_derive;
-extern crate sha3;
-
 use diesel::QueryResult;
 
 pub use base_dao::{Crud, Searchable, SearchableByParent};

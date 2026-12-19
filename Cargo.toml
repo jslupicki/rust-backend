@@ -1,25 +1,25 @@
 [package]
 name = "main"
 version = "0.1.0"
-authors = ["jslupicki <jan@slupicki.com>"]
-edition = "2024"
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
 
 [dependencies]
 dao = { path = "dao" }
 rest = { path = "rest" }
-log = "0.4.11"
-log4rs = "1.3.0"
-actix-web = "4.11.0"
+log.workspace = true
+log4rs.workspace = true
+actix-web.workspace = true
 actix-rt = "2.10.0"
 
 [dev-dependencies]
-diesel = { version = "2.2.12", features = ["sqlite", "chrono"] }
-diesel_migrations = "2.2.0"
-chrono = "0.4.41"
-lazy_static = "1.5.0"
+diesel.workspace = true
+diesel_migrations.workspace = true
+chrono.workspace = true
 bytes = { version = "1.10.1", features = ["serde"] }
-actix-http = "3.11.0"
-actix-service = "2.0.3"
+actix-http.workspace = true
+actix-service.workspace = true
 scopeguard = "1.2.0"
 
 [workspace]
@@ -28,3 +28,20 @@ members = [
     "dao",
     "rest",
 ]
+
+[workspace.package]
+authors = ["jslupicki <jan@slupicki.com>"]
+edition = "2024"
+rust-version = "1.88"
+
+[workspace.dependencies]
+log = "0.4.27"
+log4rs = "1.3.0"
+actix-web = "4.11.0"
+actix-service = "2.0.3"
+actix-http = "3.11.0"
+diesel = { version = "2.2.12", features = ["sqlite", "chrono"] }
+diesel_migrations = "2.2.0"
+serde = { version = "1.0.219", features = ["derive"] }
+serde_json = "1.0.140"
+chrono = { version = "0.4.41", features = ["serde"] }

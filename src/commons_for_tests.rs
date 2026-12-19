@@ -1,25 +1,22 @@
 use std::env;
 use std::sync::Mutex;
 
-use diesel_migrations;
-use diesel_migrations::MigrationHarness;
 use dao::{get_connection, initialize_db, MIGRATIONS};
+use diesel_migrations::MigrationHarness;
+use log::info;
 
-lazy_static! {
-    pub static ref MUTEX: Mutex<i32> = Mutex::new(0i32);
-}
+pub static MUTEX: Mutex<i32> = Mutex::new(0i32);
 
 #[macro_export]
 macro_rules! setup_test {
     ($test_name:expr) => {
-        #[allow(unused_variables)]
-        let lock = commons_for_tests::MUTEX.lock();
+        let _lock = commons_for_tests::MUTEX.lock();
         commons_for_tests::initialize_log();
-        info!("Start {}() test", $test_name);
+        ::log::info!("Start {}() test", $test_name);
         commons_for_tests::setup_db();
-        defer! {
+        ::scopeguard::defer! {
             commons_for_tests::tear_down_db();
-            info!("End {}() test", $test_name);
+            ::log::info!("End {}() test", $test_name);
         }
     };
 }
